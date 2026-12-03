@@ -38,19 +38,19 @@ export function RecordedDone({ books, onScanNext }: { books: UpdatedBook[]; onSc
       <DoneTick />
       <p className="mt-3 text-xl font-bold">Recorded</p>
       <p className="text-sm text-muted-foreground">{books.length === 1 ? 'This book was updated.' : `${books.length} books were updated.`} Tap one to open it.</p>
-      <ul className="mx-auto mt-4 grid max-w-md gap-2 text-left">
+      <ul className="mx-auto mt-4 grid w-full max-w-md grid-cols-[minmax(0,1fr)] gap-2 text-left">
         {books.map((b, i) => (
-          <li key={b.id} className="done-row" style={{ animationDelay: `${0.5 + i * 0.12}s` }}>
-            <Link href={`/dashboard/register/${b.id}`} className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm transition hover:border-brand hover:shadow">
+          <li key={b.id} className="done-row min-w-0" style={{ animationDelay: `${0.5 + i * 0.12}s` }}>
+            <Link href={`/dashboard/register/${b.id}`} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm transition hover:border-brand hover:shadow">
               <BookOpen className="h-5 w-5 flex-shrink-0 text-brand" />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{b.label}</span>
+                <span className="block break-words font-semibold leading-snug">{b.label}</span>
                 <span className="block text-xs text-muted-foreground">
                   <b className={b.change >= 0 ? 'text-brand-dark dark:text-brand' : 'text-foreground'}>{sign(b.change)} {b.unit}</b>
                   {b.balance != null && <> · balance now <b className="text-foreground">{qty(b.balance)}</b></>}
                 </span>
               </span>
-              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+              <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
             </Link>
           </li>
         ))}

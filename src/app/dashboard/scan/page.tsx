@@ -464,7 +464,7 @@ function ProposalCard({ p, done, onDone, canRecord, autoOpen, canOpenBook, patie
       {done ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <DoneTick size={28} />
-          <p className="text-sm font-semibold text-primary">Recorded{recordedIn ? ` in ${recordedIn}` : ''}</p>
+          <p className="min-w-0 flex-1 break-words text-sm font-semibold text-primary">Recorded{recordedIn ? ` in ${recordedIn}` : ''}</p>
           {registerId && <Link href={`/dashboard/register/${registerId}`} className="btn-secondary ml-auto py-1.5 text-sm">View book <ChevronRight className="h-4 w-4" /></Link>}
         </div>
       ) : (
