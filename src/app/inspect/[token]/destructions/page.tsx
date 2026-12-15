@@ -27,7 +27,7 @@ export default async function InspectDestructions(props: { params: Promise<{ tok
         <div className="card overflow-x-auto p-0"><table className="register-table min-w-[760px]">
           <thead><tr><th>Date</th><th>Product</th><th>Amount</th><th>Authorised witness</th><th>Capacity</th><th>Signature</th><th>Method</th><th>Details</th></tr></thead>
           <tbody>
-            {(witnessed ?? []).map((r: any) => <tr key={r.id}><td>{fmtDate(r.transaction_date)}</td><td>{label.get(r.register_id)}</td><td className="text-right font-semibold">{fmtQty(r.quantity)} {unit.get(r.register_id)}</td><td>{r.witness_name}</td><td>{r.witness_role}{r.witness_id_number && <span className="block text-xs">Garda no. {r.witness_id_number}</span>}</td><td><SignatureImage src={r.witness_signature} /></td><td>{r.destruction_method}</td><td className="text-xs">{r.notes}</td></tr>)}
+            {(witnessed ?? []).map((r: any) => <tr key={r.id}><td>{fmtDate(r.transaction_date)}</td><td>{label.get(r.register_id)}{r.seq && <span className="block text-xs">Register line {r.seq}</span>}</td><td className="text-right font-semibold">{fmtQty(r.quantity)} {unit.get(r.register_id)}</td><td>{r.witness_name}</td><td>{r.witness_role}{r.witness_id_number && <span className="block text-xs">Garda no. {r.witness_id_number}</span>}</td><td><SignatureImage src={r.witness_signature} /></td><td>{r.destruction_method}</td><td className="text-xs">{r.notes}</td></tr>)}
             {!witnessed?.length && <tr><td colSpan={8} className="text-center text-muted-foreground">None recorded</td></tr>}
           </tbody>
         </table></div>

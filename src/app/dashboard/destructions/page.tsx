@@ -101,7 +101,7 @@ function Witnessed() {
               {history?.map((r) => (
                 <tr key={r.id}>
                   <td className="tabular-nums">{fmt(r.transaction_date)}</td>
-                  <td><Link href={`/dashboard/register/${r.register_id}`} className="text-primary hover:underline">{r.product ? `${brandOf(r.product) ?? r.product.drug_name} ${r.product.strength}` : ''}</Link></td>
+                  <td><Link href={`/dashboard/register/${r.register_id}`} className="text-primary hover:underline">{r.product ? `${brandOf(r.product) ?? r.product.drug_name} ${r.product.strength}` : ''}</Link>{r.seq && <span className="block text-xs text-muted-foreground">Register line {r.seq}</span>}</td>
                   <td className="text-right font-semibold tabular-nums">{Number(r.quantity)} {r.product?.unit}</td>
                   <td>{r.witness_name}</td><td>{r.witness_role}{r.witness_id_number && <span className="block text-xs opacity-75">Garda no. {r.witness_id_number}</span>}</td><td><SignatureImage src={r.witness_signature} />{!r.witness_signature && <span className="text-xs text-muted-foreground">-</span>}</td><td>{r.destruction_method ?? '-'}</td>
                   <td className="text-xs text-muted-foreground">{r.notes}</td>
