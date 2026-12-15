@@ -13,6 +13,7 @@ import { EntryForm, type EntryType } from '@/components/dashboard/entry-form';
 import { StockCheckButton } from '@/components/dashboard/stock-check';
 import { QuarantinePanel } from '@/components/dashboard/quarantine';
 import { RepeatSupplies, type SupplyLine } from '@/components/dashboard/repeat-supplies';
+import { SignatureImage } from '@/components/dashboard/witness-signature';
 import { ReminderForm } from '@/components/dashboard/reminder-form';
 
 const LINES_PER_PAGE = 16;
@@ -22,6 +23,7 @@ interface Raw {
   supplier_name: string | null; supplier_address: string | null; recipient_name: string | null; recipient_address: string | null;
   prescriber_name: string | null; prescriber_address: string | null; authority_to_possess: string | null; prescription_ref: string | null;
   witness_name: string | null; witness_role: string | null; corrects_entry_id: string | null; correction_reason: string | null;
+  witness_signature?: string | null; witness_id_number?: string | null;
   recorded_by_staff_id: string; source: string; notes: string | null;
 }
 interface Ledger extends Raw { running_balance: string; correction_count: number }
@@ -54,7 +56,7 @@ const fmtQty = (q: string | number) => Number(q).toLocaleString('en-IE', { maxim
 
 function partyCell(r: Raw) {
   if (r.entry_type === 'receipt') return { name: r.supplier_name, address: r.supplier_address };
-  if (r.entry_type === 'destruction') return { name: 'DESTROYED', address: `Witness: ${r.witness_name} (${r.witness_role})` };
+  if (r.entry_type === 'destruction') return { name: 'DESTROYED', address: `Witness: ${r.witness_name} (${r.witness_role}${r.witness_id_number ? `, Garda no. ${r.witness_id_number}` : ''})` };
   if (r.entry_type === 'adjustment_in' || r.entry_type === 'adjustment_out') return { name: 'STOCK ADJUSTMENT', address: `After stock check: ${r.entry_type === 'adjustment_in' ? 'added to' : 'removed from'} balance` };
   if (r.entry_type === 'patient_return') return { name: `Patient return: ${r.recipient_name}`, address: 'Not pharmacy stock' };
   if (r.entry_type === 'patient_return_destruction') return { name: 'PATIENT RETURN DESTROYED', address: `Witness: ${r.witness_name} (${r.witness_role})` };
@@ -549,6 +551,7 @@ function LineCells({ l, people }: { l: Line; people: Map<string, Person> }) {
       <td className={cls}>
         <span className="font-medium">{party.name}</span>
         {party.address && <span className="block text-xs opacity-75">{party.address}</span>}
+        {r.witness_signature && !l.struck && <SignatureImage src={r.witness_signature} className="mt-1 block" />}
         {l.footnote && <sup className="ml-1 font-bold text-red-600">{l.footnote}</sup>}
         {r.source === 'scan' && !l.struck && <span className="badge ml-1 bg-brand/15 text-[10px] text-primary no-print">scanned</span>}
         {r.notes?.startsWith('Late entry') && <span className="badge ml-1 bg-amber-100 text-[10px] text-amber-900" title={splitLate(r.notes).reason ?? undefined}>late entry</span>}

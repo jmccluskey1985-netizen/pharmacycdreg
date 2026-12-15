@@ -1,6 +1,6 @@
-export type StaffRole = 'superintendent_pharmacist' | 'supervising_pharmacist' | 'pharmacist' | 'support_pharmacist' | 'locum_pharmacist' | 'technician' | 'read_only';
+export type StaffRole = 'superintendent_pharmacist' | 'supervising_pharmacist' | 'pharmacist' | 'support_pharmacist' | 'locum_pharmacist' | 'pharmaceutical_assistant' | 'technician' | 'read_only';
 
-export const STAFF_ROLES: StaffRole[] = ['superintendent_pharmacist', 'supervising_pharmacist', 'pharmacist', 'support_pharmacist', 'locum_pharmacist', 'technician', 'read_only'];
+export const STAFF_ROLES: StaffRole[] = ['superintendent_pharmacist', 'supervising_pharmacist', 'pharmacist', 'support_pharmacist', 'locum_pharmacist', 'pharmaceutical_assistant', 'technician', 'read_only'];
 
 export const ROLE_LABELS: Record<StaffRole, string> = {
   superintendent_pharmacist: 'Superintendent pharmacist',
@@ -8,6 +8,7 @@ export const ROLE_LABELS: Record<StaffRole, string> = {
   pharmacist: 'Pharmacist',
   support_pharmacist: 'Support pharmacist',
   locum_pharmacist: 'Locum pharmacist',
+  pharmaceutical_assistant: 'Pharmaceutical assistant',
   technician: 'Technician',
   read_only: 'Read only (e.g. inspector view)',
 };

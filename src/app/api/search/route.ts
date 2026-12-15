@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { withWitnessSignatures } from '@/lib/witness';
 import { requireStaff, errorResponse } from '@/lib/access';
 import { createServiceClient } from '@/lib/supabase/server';
 
@@ -39,7 +40,8 @@ export async function GET(req: Request) {
     }
     const { data, error } = await query;
     if (error) throw error;
-    return NextResponse.json({ results: (data ?? []).map((r: any) => ({ ...r, product: regMap.get(r.register_id) })) });
+    const rows = await withWitnessSignatures(db, data ?? []);
+    return NextResponse.json({ results: rows.map((r: any) => ({ ...r, product: regMap.get(r.register_id) })) });
   } catch (err) {
     return errorResponse(err);
   }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { signatureSchema, witnessIdSchema } from './signature';
 
 const s = (min = 1) => z.string().trim().min(min);
 const opt = z.string().trim().optional().nullable();
@@ -51,9 +52,10 @@ export const EntrySchema = z.discriminatedUnion('entry_type', [
     patient_dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable().catch(null), // for a new patient record only
     ...patientChoice,
   }),
-  z.object({ ...base, entry_type: z.literal('destruction'), quantity: qty, witness_name: s(2), witness_role: s(2), destruction_method: opt }),
+  // Schedule 2 destruction: the authorised witness signs on screen (IPU eCDR FR19), Garda number when a Garda
+  z.object({ ...base, entry_type: z.literal('destruction'), quantity: qty, witness_name: s(2), witness_role: s(2), destruction_method: opt, witness_signature: signatureSchema, witness_id_number: witnessIdSchema }),
   z.object({ ...base, entry_type: z.literal('patient_return'), quantity: qty, recipient_name: s(2), recipient_address: opt, patient_id: z.string().uuid().optional().nullable(), patient_dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().nullable().catch(null), ...patientChoice }),
-  z.object({ ...base, entry_type: z.literal('patient_return_destruction'), quantity: qty, witness_name: s(2), witness_role: s(2), destruction_method: opt, recipient_name: opt }),
+  z.object({ ...base, entry_type: z.literal('patient_return_destruction'), quantity: qty, witness_name: s(2), witness_role: s(2), destruction_method: opt, recipient_name: opt, witness_signature: signatureSchema.optional().nullable(), witness_id_number: witnessIdSchema }),
   // Stock adjustment after a stock check (made through /api/stock-checks/[id]/adjust).
   z.object({ ...base, entry_type: z.literal('adjustment_in'), quantity: qty, notes: s(10) }),
   z.object({ ...base, entry_type: z.literal('adjustment_out'), quantity: qty, notes: s(10) }),

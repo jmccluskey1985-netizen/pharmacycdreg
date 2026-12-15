@@ -44,7 +44,7 @@ const PRODUCTS = [
 ];
 
 function seedEntries() {
-  const base = { supplier_name: null, supplier_address: null, recipient_name: null, recipient_address: null, prescriber_name: null, prescriber_address: null, authority_to_possess: null, prescription_ref: null, collected_by: null, collector_id_checked: null, witness_name: null, witness_role: null, destruction_method: null, corrects_entry_id: null, correction_reason: null, notes: null, source: 'manual', scan_id: null };
+  const base = { supplier_name: null, supplier_address: null, recipient_name: null, recipient_address: null, prescriber_name: null, prescriber_address: null, authority_to_possess: null, prescription_ref: null, collected_by: null, collector_id_checked: null, witness_name: null, witness_role: null, witness_signature: null, witness_id_number: null, destruction_method: null, corrects_entry_id: null, correction_reason: null, notes: null, source: 'manual', scan_id: null };
   const out: Json[] = [];
   const add = (register_id: string, entry_type: string, d: number, quantity: number, staff: string, f: Json = {}) => {
     const seq = out.filter((e) => e.register_id === register_id).length + 1;
@@ -567,7 +567,7 @@ async function handle(method: string, path: string, url: URL, init?: RequestInit
       const qty = list.reduce((n, i) => n + Number(i.quantity), 0);
       const seq = S.entries.filter((x) => x.register_id === rid).length + 1;
       const id = uid();
-      S.entries.push({ id, register_id: rid, seq, entry_type: 'destruction', transaction_date: body.transaction_date, recorded_at: new Date().toISOString(), quantity: String(qty), witness_name: body.witness_name, witness_role: body.witness_role, destruction_method: body.destruction_method, notes: 'Quarantined stock: ' + list.map((i) => `${i.reason}${i.batch ? ` batch ${i.batch}` : ''}`).join('; '), recorded_by_staff_id: st!.id, source: 'manual' } as any);
+      S.entries.push({ id, register_id: rid, seq, entry_type: 'destruction', transaction_date: body.transaction_date, recorded_at: new Date().toISOString(), quantity: String(qty), witness_name: body.witness_name, witness_role: body.witness_role, witness_signature: body.witness_signature ?? null, witness_id_number: body.witness_id_number || null, destruction_method: body.destruction_method, notes: 'Quarantined stock: ' + list.map((i) => `${i.reason}${i.batch ? ` batch ${i.batch}` : ''}`).join('; '), recorded_by_staff_id: st!.id, source: 'manual' } as any);
       for (const i of list) Object.assign(i, { status: 'destroyed', destroyed_entry_id: id });
     }
     audit('quarantine.destroyed', { count: items.length });
@@ -582,7 +582,7 @@ async function handle(method: string, path: string, url: URL, init?: RequestInit
   }
   if (path === '/api/destruction-book/destroy' && method === 'POST') {
     if (needStaff()) return needStaff()!;
-    for (const r of BOOK()) if (body.ids.includes(r.id) && !r.destroyed_date) Object.assign(r, { destroyed_date: body.destroyed_date, destroyed_by_name: st!.full_name, witness_name: body.witness_name || null, witness_role: body.witness_role || null, destruction_method: body.destruction_method || null });
+    for (const r of BOOK()) if (body.ids.includes(r.id) && !r.destroyed_date) Object.assign(r, { destroyed_date: body.destroyed_date, destroyed_by_name: st!.full_name, witness_name: body.witness_name || null, witness_role: body.witness_role || null, witness_signature: body.witness_name ? body.witness_signature ?? null : null, witness_id_number: body.witness_name ? body.witness_id_number || null : null, destruction_method: body.destruction_method || null });
     return res({ ok: true });
   }
   if (path === '/api/stock-counts' || /^\/api\/stock-counts\/[^/]+\/(line|finish)$/.test(path)) {

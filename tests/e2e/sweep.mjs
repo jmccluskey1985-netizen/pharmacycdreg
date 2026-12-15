@@ -149,6 +149,13 @@ await step('repeat for today records selected supplies', async () => {
   if (after !== before - qty) throw new Error(`balance ${before} → ${after} (qty ${qty})`);
 });
 
+async function signPad() {
+  const box = await page.locator('canvas[role=img]').first().boundingBox();
+  await page.mouse.move(box.x + 30, box.y + box.height * 0.6); await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + 30 + i * 20, box.y + box.height * (0.6 - 0.25 * Math.sin(i / 2)));
+  await page.mouse.up();
+}
+
 await step('set aside expired stock, then record the witnessed destruction', async () => {
   const before = await balanceOf();
   await click('button:has-text("Set aside")'); await page.fill('input[type=number]', '4');
@@ -157,8 +164,15 @@ await step('set aside expired stock, then record the witnessed destruction', asy
   await page.goto(B + '/dashboard/destructions'); await see('text=Awaiting destruction');
   await page.check('input[type=checkbox]'); await click('button:has-text("Record witnessed destruction")');
   await page.locator('form input').first().fill('Sgt Ryan'); await page.fill('input[placeholder*="Authorised officer"]', 'Garda');
+  // FR19: the authorised witness must sign on screen, and a Garda gives their number
+  await see('text=Garda number'); await page.fill('input[placeholder="e.g. 12345A"]', '12345A');
+  await click('button:has-text("Sign & record destruction")'); await see('text=needs to sign on screen');
+  await signPad();
   await click('button:has-text("Sign & record destruction")'); await see('text=Nothing awaiting destruction');
+  await see('text=Garda no. 12345A');
+  if (!(await page.isVisible('img[alt*="ignature"]'))) throw new Error('signature not shown on the witnessed destruction');
   await page.goto(B + '/dashboard/register/r1'); await see('text=CLASS OF DRUG'); await page.waitForTimeout(1000);
+  if (!(await page.locator('img[alt*="ignature"]').count())) throw new Error('signature not shown in the register');
   if ((await balanceOf()) !== before - 4) throw new Error('destruction did not reduce the balance by 4');
 });
 

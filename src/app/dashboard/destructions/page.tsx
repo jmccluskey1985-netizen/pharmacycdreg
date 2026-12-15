@@ -11,6 +11,7 @@ import { canWrite } from '@/lib/stripe';
 import { brandOf } from '@/lib/product-name';
 import { QuickFillInput } from '@/components/dashboard/quickfill-input';
 import type { QItem } from '@/components/dashboard/quarantine';
+import { SignaturePad, SignatureImage, isGarda } from '@/components/dashboard/witness-signature';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = (d: string | null | undefined) => (d ? d.slice(0, 10).split('-').reverse().join('/') : '-');
@@ -93,16 +94,16 @@ function Witnessed() {
         <h2 className="mb-2 font-semibold">Witnessed Destruction Record</h2>
         <div className="card overflow-x-auto p-0">
           <table className="register-table min-w-[760px]">
-            <thead><tr><th>Date</th><th>Product</th><th>Amount destroyed</th><th>Authorised witness</th><th>Capacity</th><th>Method</th><th>Details</th></tr></thead>
+            <thead><tr><th>Date</th><th>Product</th><th>Amount destroyed</th><th>Authorised witness</th><th>Capacity</th><th>Signature</th><th>Method</th><th>Details</th></tr></thead>
             <tbody>
-              {history === null && <tr><td colSpan={7}>Loading…</td></tr>}
-              {history?.length === 0 && <tr><td colSpan={7} className="text-center text-muted-foreground">No destructions recorded</td></tr>}
+              {history === null && <tr><td colSpan={8}>Loading…</td></tr>}
+              {history?.length === 0 && <tr><td colSpan={8} className="text-center text-muted-foreground">No destructions recorded</td></tr>}
               {history?.map((r) => (
                 <tr key={r.id}>
                   <td className="tabular-nums">{fmt(r.transaction_date)}</td>
                   <td><Link href={`/dashboard/register/${r.register_id}`} className="text-primary hover:underline">{r.product ? `${brandOf(r.product) ?? r.product.drug_name} ${r.product.strength}` : ''}</Link></td>
                   <td className="text-right font-semibold tabular-nums">{Number(r.quantity)} {r.product?.unit}</td>
-                  <td>{r.witness_name}</td><td>{r.witness_role}</td><td>{r.destruction_method ?? '-'}</td>
+                  <td>{r.witness_name}</td><td>{r.witness_role}{r.witness_id_number && <span className="block text-xs opacity-75">Garda no. {r.witness_id_number}</span>}</td><td><SignatureImage src={r.witness_signature} />{!r.witness_signature && <span className="text-xs text-muted-foreground">-</span>}</td><td>{r.destruction_method ?? '-'}</td>
                   <td className="text-xs text-muted-foreground">{r.notes}</td>
                 </tr>
               ))}
@@ -119,14 +120,17 @@ function Witnessed() {
 }
 
 function WitnessForm({ ids, items, onDone }: { ids: string[]; items: QItem[]; onDone: () => void }) {
-  const [f, setF] = useState({ transaction_date: today(), witness_name: '', witness_role: '', destruction_method: 'Denaturing kit' });
+  const [f, setF] = useState({ transaction_date: today(), witness_name: '', witness_role: '', witness_id_number: '', destruction_method: 'Denaturing kit' });
+  const [signature, setSignature] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!signature) { setError('The authorised witness needs to sign on screen before this can be recorded.'); return; }
+    if (isGarda(f.witness_role) && !f.witness_id_number.trim()) { setError('Enter the Garda’s number.'); return; }
     setBusy(true); setError(null);
-    try { await api('/api/quarantine/destroy', { method: 'POST', json: { ids, ...f } }); onDone(); }
+    try { await api('/api/quarantine/destroy', { method: 'POST', json: { ids, ...f, witness_signature: signature } }); onDone(); }
     catch (err) { setError(err instanceof ApiError ? err.message : 'Could not record'); }
     finally { setBusy(false); }
   }
@@ -139,6 +143,8 @@ function WitnessForm({ ids, items, onDone }: { ids: string[]; items: QItem[]; on
         <div><label className="label">Capacity</label><input className="input" required value={f.witness_role} onChange={set('witness_role')} placeholder="e.g. Authorised officer (PSI), Garda" /></div>
         <div><label className="label">Date destroyed</label><input className="input" type="date" required max={today()} value={f.transaction_date} onChange={set('transaction_date')} /></div>
         <div><label className="label">Method</label><input className="input" value={f.destruction_method} onChange={set('destruction_method')} /></div>
+        {isGarda(f.witness_role) && <div><label className="label">Garda number</label><input className="input" required value={f.witness_id_number} onChange={set('witness_id_number')} placeholder="e.g. 12345A" /></div>}
+        <SignaturePad value={signature} onChange={setSignature} required label="Authorised witness signature" />
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <button className="btn-primary w-full" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Sign &amp; record destruction</button>
@@ -151,6 +157,7 @@ interface BookRow {
   id: string; kind: 'patient_return' | 'stock_sch34'; drug: string; schedule: number | null; quantity: number; unit: string; batch: string | null; expiry_date: string | null;
   returned_by_name: string | null; returned_by_address: string | null; received_date: string; received_by_name: string; notes: string | null;
   destroyed_date: string | null; destroyed_by_name: string | null; witness_name: string | null; witness_role: string | null; destruction_method: string | null;
+  witness_signature?: string | null; witness_id_number?: string | null;
 }
 
 function DestructionBook() {
@@ -202,7 +209,7 @@ function DestructionBook() {
                 <td className="text-xs">{r.received_by_name}</td>
                 <td className="tabular-nums">{r.destroyed_date ? fmt(r.destroyed_date) : <span className="text-xs font-semibold text-amber-700">awaiting</span>}</td>
                 <td className="text-xs">{r.destroyed_by_name ?? ''}{r.destruction_method && <span className="block opacity-75">{r.destruction_method}</span>}</td>
-                <td className="text-xs">{r.witness_name ?? ''}{r.witness_role && <span className="block opacity-75">{r.witness_role}</span>}</td>
+                <td className="text-xs">{r.witness_name ?? ''}{r.witness_role && <span className="block opacity-75">{r.witness_role}</span>}{r.witness_id_number && <span className="block opacity-75">Garda no. {r.witness_id_number}</span>}<SignatureImage src={r.witness_signature} className="mt-1" /></td>
               </tr>
             ))}
           </tbody>
@@ -262,14 +269,15 @@ function BookForm({ kind, onDone }: { kind: 'patient_return' | 'stock_sch34'; on
 }
 
 function BookDestroyForm({ ids, rows, onDone }: { ids: string[]; rows: BookRow[]; onDone: () => void }) {
-  const [f, setF] = useState({ destroyed_date: today(), witness_name: '', witness_role: '', destruction_method: 'Denaturing kit' });
+  const [f, setF] = useState({ destroyed_date: today(), witness_name: '', witness_role: '', witness_id_number: '', destruction_method: 'Denaturing kit' });
+  const [signature, setSignature] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError(null);
-    try { await api('/api/destruction-book/destroy', { method: 'POST', json: { ids, ...f } }); onDone(); }
+    try { await api('/api/destruction-book/destroy', { method: 'POST', json: { ids, ...f, witness_signature: signature } }); onDone(); }
     catch (err) { setError(err instanceof ApiError ? err.message : 'Could not record'); }
     finally { setBusy(false); }
   }
@@ -282,6 +290,8 @@ function BookDestroyForm({ ids, rows, onDone }: { ids: string[]; rows: BookRow[]
         <div><label className="label">Method</label><input className="input" value={f.destruction_method} onChange={set('destruction_method')} /></div>
         <div><label className="label">Witness <span className="font-normal text-muted-foreground">(recommended)</span></label><QuickFillInput kind="witness" value={f.witness_name} onChange={(v) => setF({ ...f, witness_name: v })} onPick={(p) => setF({ ...f, witness_name: p.name, witness_role: p.role ?? f.witness_role })} /></div>
         <div><label className="label">Witness capacity</label><input className="input" value={f.witness_role} onChange={set('witness_role')} placeholder="e.g. Pharmacist, Pharmacy technician" /></div>
+        {isGarda(f.witness_role) && <div><label className="label">Garda number</label><input className="input" value={f.witness_id_number} onChange={set('witness_id_number')} placeholder="e.g. 12345A" /></div>}
+        {f.witness_name.trim().length >= 2 && <SignaturePad value={signature} onChange={setSignature} label="Witness signature" hint="Recommended: the witness signs on screen. It is kept with this destruction record." />}
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <button className="btn-primary w-full" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Sign &amp; record destruction</button>

@@ -23,14 +23,16 @@ export type Permission = (typeof PERMISSIONS)[number]['key'];
 export type PermissionOverrides = Partial<Record<StaffRole, Partial<Record<Permission, boolean>>>>;
 
 /** Roles whose permissions can be changed (leads always have everything; read-only can't be given actions). */
-export const CONFIGURABLE_ROLES: StaffRole[] = ['pharmacist', 'support_pharmacist', 'locum_pharmacist', 'technician'];
+export const CONFIGURABLE_ROLES: StaffRole[] = ['pharmacist', 'support_pharmacist', 'locum_pharmacist', 'pharmaceutical_assistant', 'technician'];
 
 const DEFAULTS: Record<Permission, (r: StaffRole) => boolean> = {
-  draftEntries: (r) => r === 'technician',
+  // Pharmaceutical assistants start like technicians (drafts for a pharmacist to sign); the
+  // superintendent or supervising pharmacist can change this in Roles & permissions.
+  draftEntries: (r) => r === 'technician' || r === 'pharmaceutical_assistant',
   scan: (r) => r !== 'read_only',
   openRegister: (r) => isLead(r) || r === 'pharmacist' || r === 'support_pharmacist',
-  stockCheck: (r) => isPharmacist(r) || r === 'technician',
-  patients: (r) => isPharmacist(r) || r === 'technician',
+  stockCheck: (r) => isPharmacist(r) || r === 'technician' || r === 'pharmaceutical_assistant',
+  patients: (r) => isPharmacist(r) || r === 'technician' || r === 'pharmaceutical_assistant',
   reminders: (r) => isPharmacist(r),
   viewAudit: (r) => isLead(r) || r === 'pharmacist' || r === 'support_pharmacist' || r === 'read_only',
 };

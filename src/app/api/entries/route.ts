@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isGardaRole } from '@/lib/signature';
 import { requireStaff, errorResponse } from '@/lib/access';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getRegisterForPharmacy, currentBalance } from '@/lib/registers';
@@ -53,6 +54,10 @@ export async function POST(req: Request) {
     }
     const requisition = !!(fields as any).requisition;
     delete (fields as any).requisition;
+    // A Garda witness: their Garda number is recorded too (PSI guidance on disposal, IPU eCDR 2.2.1)
+    if ((e.entry_type === 'destruction' || e.entry_type === 'patient_return_destruction') && isGardaRole((fields as any).witness_role) && !(fields as any).witness_id_number) {
+      return NextResponse.json({ error: 'Enter the Garda’s number for a Garda witness' }, { status: 400 });
+    }
     // Same invoice / same prescription twice? Checked here so scanned, typed and Halo entries all pass through it.
     const dup = e.entry_type === 'correction' ? null : await findDuplicate(db, reg.id, fields as any);
     if (dup && !allow_duplicate) {
@@ -97,7 +102,7 @@ export async function POST(req: Request) {
     if (e.entry_type === 'correction') {
       // Carry forward the original's fields the correction didn't change, so the effective row is complete.
       const { data: orig } = await db.from('cd_entries').select('*').eq('id', e.corrects_entry_id).single();
-      for (const k of ['supplier_name', 'supplier_address', 'recipient_name', 'recipient_address', 'prescriber_name', 'prescriber_address', 'authority_to_possess', 'prescription_ref', 'witness_name', 'witness_role', 'collected_by', 'collector_id_checked', 'destruction_method']) {
+      for (const k of ['supplier_name', 'supplier_address', 'recipient_name', 'recipient_address', 'prescriber_name', 'prescriber_address', 'authority_to_possess', 'prescription_ref', 'witness_name', 'witness_role', 'witness_signature', 'witness_id_number', 'collected_by', 'collector_id_checked', 'destruction_method']) {
         if (row[k] === undefined || row[k] === null || row[k] === '') row[k] = orig[k];
       }
     }

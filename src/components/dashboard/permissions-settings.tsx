@@ -39,7 +39,7 @@ export function PermissionsSettings() {
           <tbody className="divide-y divide-border">
             <tr className="bg-muted/30">
               <td className="p-2.5"><p className="font-medium">Sign register entries</p><p className="text-xs text-muted-foreground">Record and correct lines with their PIN.</p></td>
-              {roles.map((r) => <td key={r} className="p-2 text-center">{['technician', 'read_only'].includes(r) ? <span className="text-muted-foreground">–</span> : <Lock className="mx-auto h-4 w-4 text-brand" aria-label="Always" />}</td>)}
+              {roles.map((r) => <td key={r} className="p-2 text-center">{['pharmaceutical_assistant', 'technician', 'read_only'].includes(r) ? <span className="text-muted-foreground">–</span> : <Lock className="mx-auto h-4 w-4 text-brand" aria-label="Always" />}</td>)}
             </tr>
             {PERMISSIONS.map((p) => (
               <tr key={p.key}>

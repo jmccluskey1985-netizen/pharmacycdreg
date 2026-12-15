@@ -10,6 +10,7 @@ import { Modal } from '@/components/modal';
 import { PatientChoice, pickFields, type PatientPick, type PatientCandidateView } from './patient-choice';
 import { useStaff, useCan } from './staff-context';
 import { can } from '@/lib/roles';
+import { SignaturePad, isGarda } from './witness-signature';
 
 export type EntryType = 'receipt' | 'supply' | 'destruction' | 'patient_return' | 'patient_return_destruction' | 'adjustment_in' | 'adjustment_out' | 'correction';
 
@@ -29,6 +30,8 @@ export interface EntryDraft {
   collector_id_checked?: boolean | null;
   witness_name?: string | null;
   witness_role?: string | null;
+  witness_signature?: string | null;
+  witness_id_number?: string | null;
   destruction_method?: string | null;
   notes?: string | null;
   scan_id?: string | null;
@@ -141,6 +144,9 @@ export function EntryForm({ registerId, unit, balance, initial, correcting, lock
       if (dupReason.trim().length < 5) { setError('Type why this is a separate entry (at least 5 characters), or press Don’t record it.'); return; }
       override = true;
     }
+    // Schedule 2 destruction: the authorised witness must sign (IPU eCDR FR19), and give a Garda number if a Garda
+    if (type === 'destruction' && !d.witness_signature) { setError('The authorised witness needs to sign on screen before this can be recorded.'); return; }
+    if ((type === 'destruction' || type === 'patient_return_destruction') && isGarda(d.witness_role) && !d.witness_id_number?.trim()) { setError('Enter the Garda’s number.'); return; }
     setBusy(true);
     setError(null);
     if (!override) { setDup(null); setOverriding(false); }
@@ -268,7 +274,10 @@ export function EntryForm({ registerId, unit, balance, initial, correcting, lock
           <Field label="Witness name"><QuickFillInput kind="witness" required value={d.witness_name ?? ''} onChange={setVal('witness_name')} onPick={pickWitness} /></Field>
           <Field label="Witness capacity" hint="e.g. Authorised officer, PSI inspector, Garda"><input className="input" required value={d.witness_role ?? ''} onChange={set('witness_role')} /></Field>
           <Field label="Method of destruction"><input className="input" value={d.destruction_method ?? ''} onChange={set('destruction_method')} placeholder="e.g. Denaturing kit" /></Field>
+          {isGarda(d.witness_role) && <Field label="Garda number"><input className="input" required value={d.witness_id_number ?? ''} onChange={set('witness_id_number')} placeholder="e.g. 12345A" /></Field>}
           {type === 'patient_return_destruction' && <Field label="Returned by (patient)"><input className="input" value={d.recipient_name ?? ''} onChange={set('recipient_name')} /></Field>}
+          <SignaturePad value={d.witness_signature ?? null} onChange={(v) => setD((x) => ({ ...x, witness_signature: v }))} required={type === 'destruction'}
+            label={type === 'destruction' ? 'Authorised witness signature' : 'Witness signature'} />
         </div>
       )}
 

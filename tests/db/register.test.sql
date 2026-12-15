@@ -74,6 +74,16 @@ select pg_temp.eq((select count(*) from audit_log where target_table = 'cd_entri
 -- 6. Integrity chain
 select pg_temp.eq((select ok from verify_register_chain('44444444-4444-4444-4444-444444444444')), true, 'register fingerprint chain verifies');
 select pg_temp.eq((select ok from verify_audit_chain('11111111-1111-1111-1111-111111111111')), true, 'audit fingerprint chain verifies');
+-- FR19: the witness's signature (and a Garda's number) are part of the line's fingerprint
+select pg_temp.expect_error($$ insert into cd_entries(register_id,entry_type,transaction_date,quantity,witness_name,witness_role,witness_signature,recorded_by_staff_id,recorded_by_auth_user) values ('44444444-4444-4444-4444-444444444444','destruction',current_date,1,'Garda Byrne','Garda','not an image','22222222-2222-2222-2222-222222222222','a0000000-0000-0000-0000-000000000001') $$, 'witness_signature');
+insert into cd_entries(register_id,entry_type,transaction_date,quantity,witness_name,witness_role,witness_signature,witness_id_number,destruction_method,recorded_by_staff_id,recorded_by_auth_user)
+  values ('44444444-4444-4444-4444-444444444444','destruction',current_date,1,'Garda Byrne','Garda','data:image/png;base64,iVBORw0KGgo=','12345A','Denatured','22222222-2222-2222-2222-222222222222','a0000000-0000-0000-0000-000000000001');
+select pg_temp.eq((select ok from verify_register_chain('44444444-4444-4444-4444-444444444444')), true, 'a signed destruction line verifies');
+alter table cd_entries disable trigger cd_entries_no_update;
+update cd_entries set witness_signature = 'data:image/png;base64,AAAA' where witness_signature is not null;
+select pg_temp.eq((select ok from verify_register_chain('44444444-4444-4444-4444-444444444444')), false, 'a swapped signature is detected');
+update cd_entries set witness_signature = 'data:image/png;base64,iVBORw0KGgo=' where witness_signature is not null;
+alter table cd_entries enable trigger cd_entries_no_update;
 alter table cd_entries disable trigger cd_entries_no_update;
 update cd_entries set quantity = 27 where register_id = '44444444-4444-4444-4444-444444444444' and seq = 2;
 select pg_temp.eq((select broken_seq from verify_register_chain('44444444-4444-4444-4444-444444444444')), 2::bigint, 'a direct database edit is detected at line 2');

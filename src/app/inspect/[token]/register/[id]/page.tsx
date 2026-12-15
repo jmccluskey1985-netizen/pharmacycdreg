@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation';
+import { withWitnessSignatures } from '@/lib/witness';
+import { SignatureImage } from '@/components/dashboard/witness-signature';
 import type { Metadata } from 'next';
 import { productTitle, genericLine } from '@/lib/product-name';
 import { openLink, Frame, fmtDate, fmtQty } from '../../shared';
@@ -8,7 +10,7 @@ export const metadata: Metadata = { title: 'Register: inspection view', robots: 
 
 const party = (r: any) =>
   r.entry_type === 'receipt' ? [r.supplier_name, r.supplier_address]
-  : r.entry_type === 'destruction' ? ['DESTROYED', `Witness: ${r.witness_name} (${r.witness_role})${r.destruction_method ? ` · ${r.destruction_method}` : ''}`]
+  : r.entry_type === 'destruction' ? ['DESTROYED', `Witness: ${r.witness_name} (${r.witness_role}${r.witness_id_number ? `, Garda no. ${r.witness_id_number}` : ''})${r.destruction_method ? ` · ${r.destruction_method}` : ''}`]
   : r.entry_type?.startsWith('adjustment') ? ['STOCK ADJUSTMENT', 'After stock check']
   : r.entry_type === 'patient_return' ? [`Patient return: ${r.recipient_name}`, 'Not pharmacy stock']
   : [r.recipient_name, r.recipient_address];
@@ -19,12 +21,13 @@ export default async function InspectRegister(props: { params: Promise<{ token: 
   const { data: reg } = await db.from('cd_registers').select('id, opened_at, closed_at, product:cd_products(*)').eq('id', params.id).eq('pharmacy_id', pharmacy.id).maybeSingle();
   if (!reg) notFound();
   const p: any = (reg as any).product;
-  const [{ data: rows }, { data: people }, chain, { data: checks }] = await Promise.all([
+  const [{ data: ledgerRows }, { data: people }, chain, { data: checks }] = await Promise.all([
     db.from('cd_ledger').select('*').eq('register_id', reg.id).order('seq'),
     db.from('staff').select('id, full_name, psi_number').eq('pharmacy_id', pharmacy.id),
     db.rpc('verify_register_chain', { reg: reg.id }),
     db.from('stock_checks').select('id, counted, register_balance, notes, checked_by_staff_id, checked_by_name, checked_at').eq('pharmacy_id', pharmacy.id).eq('register_id', reg.id).order('checked_at'),
   ]);
+  const rows = await withWitnessSignatures(db, ledgerRows ?? []);
   // Entries and completed stock checks, in time order
   const items: { at: string; row?: any; check?: any }[] = [
     ...(rows ?? []).map((r: any) => ({ at: r.recorded_at as string, row: r })),
@@ -65,7 +68,7 @@ export default async function InspectRegister(props: { params: Promise<{ token: 
                 <tr key={r.id}>
                   <td className="tabular-nums">{r.seq}{r.correction_count > 0 && <sup className="font-bold text-red-600">*</sup>}</td>
                   <td className="tabular-nums">{fmtDate(r.transaction_date)}</td>
-                  <td><span className="font-medium">{name}</span>{addr && <span className="block text-xs opacity-75">{addr}</span>}</td>
+                  <td><span className="font-medium">{name}</span>{addr && <span className="block text-xs opacity-75">{addr}</span>}{r.witness_signature && <SignatureImage src={r.witness_signature} className="mt-1 block" />}</td>
                   <td className="text-xs">{[r.authority_to_possess, r.prescriber_name && !r.authority_to_possess ? `Rx: ${r.prescriber_name}` : null, r.prescription_ref, r.entry_type === 'receipt' || r.entry_type?.startsWith('adjustment') ? r.notes : null].filter(Boolean).join(' · ')}</td>
                   <td className="text-right font-semibold tabular-nums">{inQ}</td>
                   <td className="text-right font-semibold tabular-nums">{outQ}</td>
