@@ -13,7 +13,7 @@ How PharmacyCDReg records CD stock that is waiting to be destroyed, and how it r
 | Where it's recorded | In the **CD register**: the witnessed destruction section. Record the date, drug and amount destroyed, the witness's name and capacity, and the pharmacist's signature. The register balance falls by the amount destroyed. |
 | **Patient-returned** CDs (Sch 2, 3, 4) | These were never pharmacy stock, so they **don't go in the CD register** and never touch its balance. Record them in a separate **CD Destruction Record Book**: when received, from whom, what and how much, who received it, and later when it was destroyed and by whom. Store Sch 2/3 returns in the CD safe, segregated, until destroyed. |
 | Expired **Schedule 3 / 4** stock | Not entered in the CD register. Record its destruction in the **CD Destruction Record Book**. |
-| Witness for patient returns / Sch 3–4 | No authorised person is required. **Good practice** is a second pharmacist or another staff member as witness. |
+| Witness for patient returns / Sch 3–4 | No authorised person is required. The app **always requires** a second pharmacist or another staff member as witness, who signs on screen (PSI guidance; IPU spec 2.2.2–2.2.3). |
 | Method | Denature so the drug can't be recovered, e.g. with a CD denaturing kit, then dispose of it as pharmaceutical waste. |
 | Never reuse returns | Previously dispensed CDs returned to the pharmacy must **never** be put back into stock or reused. |
 | Labelling of returns | Patient-returned Sch 2/3 CDs: in the CD safe, segregated from live stock, labelled **"Patient-returned CDs for destruction"**. |
@@ -53,7 +53,7 @@ How PharmacyCDReg records CD stock that is waiting to be destroyed, and how it r
 - **Destruction:**
   1. Tick the rows still awaiting destruction.
   2. Choose **Record destruction**.
-  3. Enter the date and method, plus an optional (recommended) witness and their capacity.
+  3. Enter the date and method, plus the witness, their capacity (and Garda number for a Garda) and the witness's on-screen signature. All are required.
   - **Destroyed by** is the signed-in staff member.
 - **Guards** (database triggers):
   - No delete.

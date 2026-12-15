@@ -183,8 +183,14 @@ await step('patient return goes in the destruction book, not the register', asyn
   await page.fill('input[placeholder*="OxyNorm"]', 'OxyNorm 5mg capsules'); await page.fill('form input[type=number]', '7');
   await click('button:has-text("Sign & record")'); await see('text=waiting to be destroyed');
   await page.locator('tbody input[type=checkbox]').first().check(); await click('button:has-text("Record destruction")');
+  // the book always needs a second person as witness, who signs on screen
+  await page.locator('form input:not([type=date])').nth(1).fill('Ciara Byrne'); await page.fill('input[placeholder*="Pharmacy technician"]', 'Pharmacist');
+  await click('form button:has-text("Sign & record destruction")'); await see('text=needs to sign on screen');
+  await signPad();
   await click('form button:has-text("Sign & record destruction")'); await page.waitForTimeout(1000);
   if (await page.isVisible('text=waiting to be destroyed')) throw new Error('still waiting');
+  await see('td:has-text("Ciara Byrne")');
+  if (!(await page.locator('td img[alt*="ignature"]').count())) throw new Error('book signature not shown');
   await page.goto(B + '/dashboard/register/r1'); await see('text=CLASS OF DRUG'); await page.waitForTimeout(800);
   if ((await balanceOf()) !== before) throw new Error('register balance changed');
 });

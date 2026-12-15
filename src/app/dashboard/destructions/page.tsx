@@ -23,7 +23,8 @@ const REASONS: Record<string, string> = { expired: 'Expired', damaged: 'Damaged'
  *     PHARMACY STOCK (expired / damaged), destroyed in front of an authorised person. Reduces
  *     the drug's register balance. Stock waits here, set aside, until the witness attends.
  *  2. CD Destruction Record Book: a separate book: PATIENT-RETURNED CDs (Sch 2–4) and expired
- *     Schedule 3/4 stock. Never part of a register balance; no authorised witness needed.
+ *     Schedule 3/4 stock. Never part of a register balance; no authorised witness needed, but a
+ *     second person always witnesses and signs on screen.
  */
 export default function DestructionsPage() {
   const [tab, setTab] = useState<'witnessed' | 'book'>('witnessed');
@@ -177,7 +178,7 @@ function DestructionBook() {
   return (
     <div className="space-y-4">
       <div className="card flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground"><b className="text-foreground">Patient-returned CDs</b> (Schedules 2, 3 and 4) and <b className="text-foreground">expired Schedule 3/4 stock</b>. Kept apart from the CD register: returns were never pharmacy stock. No authorised witness is needed; a second pharmacist or staff member witnessing is good practice.</p>
+        <p className="max-w-2xl text-sm text-muted-foreground"><b className="text-foreground">Patient-returned CDs</b> (Schedules 2, 3 and 4) and <b className="text-foreground">expired Schedule 3/4 stock</b>. Kept apart from the CD register: returns were never pharmacy stock. No authorised witness is needed, but every destruction is witnessed by a second pharmacist or staff member, who signs on screen.</p>
         {mayRecord && (
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setAdding('patient_return')} className="btn-primary"><Plus className="h-4 w-4" /> Patient return</button>
@@ -276,6 +277,8 @@ function BookDestroyForm({ ids, rows, onDone }: { ids: string[]; rows: BookRow[]
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!signature) { setError('The witness needs to sign on screen before this can be recorded.'); return; }
+    if (isGarda(f.witness_role) && !f.witness_id_number.trim()) { setError('Enter the Garda’s number.'); return; }
     setBusy(true); setError(null);
     try { await api('/api/destruction-book/destroy', { method: 'POST', json: { ids, ...f, witness_signature: signature } }); onDone(); }
     catch (err) { setError(err instanceof ApiError ? err.message : 'Could not record'); }
@@ -284,14 +287,14 @@ function BookDestroyForm({ ids, rows, onDone }: { ids: string[]; rows: BookRow[]
   return (
     <form onSubmit={save} className="space-y-4">
       <ul className="rounded-lg bg-secondary p-3 text-sm">{rows.map((r) => <li key={r.id}><b>{r.drug}</b>, {Number(r.quantity)} {r.unit}{r.returned_by_name ? ` (returned by ${r.returned_by_name})` : ''}</li>)}</ul>
-      <p className="text-sm text-muted-foreground">Destroyed by you (signed in). A second pharmacist or staff member as witness is good practice.</p>
+      <p className="text-sm text-muted-foreground">Destroyed by you (signed in), witnessed by a second pharmacist or staff member, who signs on screen.</p>
       <div className="grid gap-4 sm:grid-cols-2">
         <div><label className="label">Date destroyed</label><input className="input" type="date" required max={today()} value={f.destroyed_date} onChange={set('destroyed_date')} /></div>
         <div><label className="label">Method</label><input className="input" value={f.destruction_method} onChange={set('destruction_method')} /></div>
-        <div><label className="label">Witness <span className="font-normal text-muted-foreground">(recommended)</span></label><QuickFillInput kind="witness" value={f.witness_name} onChange={(v) => setF({ ...f, witness_name: v })} onPick={(p) => setF({ ...f, witness_name: p.name, witness_role: p.role ?? f.witness_role })} /></div>
-        <div><label className="label">Witness capacity</label><input className="input" value={f.witness_role} onChange={set('witness_role')} placeholder="e.g. Pharmacist, Pharmacy technician" /></div>
-        {isGarda(f.witness_role) && <div><label className="label">Garda number</label><input className="input" value={f.witness_id_number} onChange={set('witness_id_number')} placeholder="e.g. 12345A" /></div>}
-        {f.witness_name.trim().length >= 2 && <SignaturePad value={signature} onChange={setSignature} label="Witness signature" hint="Recommended: the witness signs on screen. It is kept with this destruction record." />}
+        <div><label className="label">Witness</label><QuickFillInput kind="witness" required value={f.witness_name} onChange={(v) => setF({ ...f, witness_name: v })} onPick={(p) => setF({ ...f, witness_name: p.name, witness_role: p.role ?? f.witness_role })} /></div>
+        <div><label className="label">Witness capacity</label><input className="input" required value={f.witness_role} onChange={set('witness_role')} placeholder="e.g. Pharmacist, Pharmacy technician" /></div>
+        {isGarda(f.witness_role) && <div><label className="label">Garda number</label><input className="input" required value={f.witness_id_number} onChange={set('witness_id_number')} placeholder="e.g. 12345A" /></div>}
+        <SignaturePad value={signature} onChange={setSignature} required label="Witness signature" hint="The witness signs on screen. It is kept with this destruction record." />
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <button className="btn-primary w-full" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Sign &amp; record destruction</button>

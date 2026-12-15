@@ -59,6 +59,7 @@ Run them in order. 0001 runs once; every later migration is safe to re-run (`tes
 | 0026 | `stock_counts`, `stock_count_lines` (multi-day counts; finished counts final) | ✅ applied 22 Nov 2026 |
 | 0027 | `push_subscriptions`; `site_secrets.vapid_public` / `vapid_private_enc` (phone notifications) | ✅ applied 25 Nov 2026 |
 | 0028 | `witness_signature`, `witness_id_number` on `cd_entries` and `destruction_book` (sealed into the line fingerprint when present); `pharmaceutical_assistant` staff role | ✅ applied 15 Dec 2026 |
+| 0029 | `destruction_book_witness_required`: every CD Destruction Record Book destruction needs a witness name, capacity and signature (NOT VALID: older rows kept as recorded) | ⏳ to apply |
 | 0013_integrity_inspector_2fa | SHA-256 hash chain on `cd_entries` and `audit_log` (backfills existing rows), `verify_register_chain()` / `verify_audit_chain()`, `inspector_links`, `pharmacies.require_2fa` |
 | 0012_reminders_notes_feedback_adjustments | `dispense_reminders`, `notes` + `note_attachments` (private storage bucket `cd-notes`), `feedback` + `feedback_votes`, entry types `adjustment_in` / `adjustment_out` and the updated `cd_ledger` view |
 

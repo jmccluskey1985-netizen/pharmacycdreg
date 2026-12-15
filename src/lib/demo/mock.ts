@@ -582,7 +582,9 @@ async function handle(method: string, path: string, url: URL, init?: RequestInit
   }
   if (path === '/api/destruction-book/destroy' && method === 'POST') {
     if (needStaff()) return needStaff()!;
-    for (const r of BOOK()) if (body.ids.includes(r.id) && !r.destroyed_date) Object.assign(r, { destroyed_date: body.destroyed_date, destroyed_by_name: st!.full_name, witness_name: body.witness_name || null, witness_role: body.witness_role || null, witness_signature: body.witness_name ? body.witness_signature ?? null : null, witness_id_number: body.witness_name ? body.witness_id_number || null : null, destruction_method: body.destruction_method || null });
+    if (!body.witness_name || !body.witness_role) return res({ error: 'Enter the witness’s name' }, 400);
+    if (!body.witness_signature) return res({ error: 'The witness needs to sign on screen before this can be recorded' }, 400);
+    for (const r of BOOK()) if (body.ids.includes(r.id) && !r.destroyed_date) Object.assign(r, { destroyed_date: body.destroyed_date, destroyed_by_name: st!.full_name, witness_name: body.witness_name, witness_role: body.witness_role, witness_signature: body.witness_signature, witness_id_number: body.witness_id_number || null, destruction_method: body.destruction_method || null });
     return res({ ok: true });
   }
   if (path === '/api/stock-counts' || /^\/api\/stock-counts\/[^/]+\/(line|finish)$/.test(path)) {

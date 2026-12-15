@@ -41,10 +41,12 @@ select pg_temp.expect_error($$ insert into destruction_book(pharmacy_id,kind,dru
 insert into destruction_book(id,pharmacy_id,kind,drug,quantity,returned_by_name,received_date,received_by_staff_id,received_by_name) values ('99999999-0000-0000-0000-000000000002','55555555-5555-5555-5555-555555555555','patient_return','OxyNorm 5mg',10,'Mary Kelly',current_date,'66666666-6666-6666-6666-666666666666','B Pharm');
 select pg_temp.expect_error($$ update destruction_book set quantity = 9 $$, 'cannot be changed');
 select pg_temp.expect_error($$ update destruction_book set witness_name = 'X' $$, 'date and person');
-update destruction_book set destroyed_date = current_date, destroyed_by_staff_id = '66666666-6666-6666-6666-666666666666', destroyed_by_name = 'B Pharm' where id = '99999999-0000-0000-0000-000000000002';
+select pg_temp.expect_error($$ update destruction_book set destroyed_date = current_date, destroyed_by_staff_id = '66666666-6666-6666-6666-666666666666', destroyed_by_name = 'B Pharm' where id = '99999999-0000-0000-0000-000000000002' $$, 'witness_required');
+select pg_temp.expect_error($$ update destruction_book set destroyed_date = current_date, destroyed_by_staff_id = '66666666-6666-6666-6666-666666666666', destroyed_by_name = 'B Pharm', witness_name = 'C Tech', witness_role = 'Pharmacy technician' where id = '99999999-0000-0000-0000-000000000002' $$, 'witness_required');
+update destruction_book set destroyed_date = current_date, destroyed_by_staff_id = '66666666-6666-6666-6666-666666666666', destroyed_by_name = 'B Pharm', witness_name = 'C Tech', witness_role = 'Pharmacy technician', witness_signature = 'data:image/png;base64,iVBORw0KGgo=' where id = '99999999-0000-0000-0000-000000000002';
 select pg_temp.expect_error($$ update destruction_book set destruction_method = 'kit' $$, 'already recorded');
 select pg_temp.expect_error($$ delete from destruction_book $$, 'cannot be deleted');
-select pg_temp.ok(true, 'destruction book: returner required, received details fixed, destruction recorded once, no delete');
+select pg_temp.ok(true, 'destruction book: returner required, received details fixed, witness and signature required, destruction recorded once, no delete');
 
 -- Stock checks and scans are append-only
 insert into stock_checks(pharmacy_id,register_id,counted,register_balance,checked_by_staff_id,checked_by_name) values ('55555555-5555-5555-5555-555555555555','88888888-8888-8888-8888-888888888888',60,60,'66666666-6666-6666-6666-666666666666','B Pharm');
